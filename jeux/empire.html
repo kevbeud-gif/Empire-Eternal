@@ -1,14 +1,17 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><script>/* RTS Eternal : le lien entre un jeu et le menu commun (placé en tête de chaque jeu). */
 window.RTS = (() => {
   const LANCE = 'rts-eternal-lance', CASQUE = 'rts-eternal-casque', S = { lis: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, ote: k => { try { sessionStorage.removeItem(k); } catch {} } };
-  const demande = S.lis(CASQUE) === '1'; S.ote(CASQUE); let accorde = false, entre = null, parti = false;
+  const demande = S.lis(CASQUE) === '1', ecran = S.lis(CASQUE) === 'ecran'; S.ote(CASQUE); let accorde = false, entre = null, parti = false;
   const essaie = () => { if (accorde && entre) { accorde = false; voile()?.remove(); entre(); } }, voile = () => document.getElementById('rts-voile');
   navigator.xr?.addEventListener?.('sessiongranted', () => { accorde = true; essaie(); });
   return {
     /* revenir au choix du jeu */
-    menu() { if (parti) return; parti = true; let m = null; try { m = parent !== window && parent.RTS_MENU; } catch {} if (m) { let xr = false; try { xr = !!window.RTS.xr; } catch {} setTimeout(() => m.retour(xr), 0); return; } if (window.RTS_SEUL) { S.ote(LANCE); location.reload(); return; } location.href = '../index.html'; },
+    menu() { if (parti) return; parti = true; try { sessionStorage.setItem('rts-eternal-retour', '1'); } catch {} let m = null; try { m = parent !== window && parent.RTS_MENU; } catch {} if (m) { let xr = false; try { xr = !!window.RTS.xr; } catch {} setTimeout(() => m.retour(xr), 0); return; } if (window.RTS_SEUL) { S.ote(LANCE); location.reload(); return; } location.href = '../index.html'; },
     /* le jeu est prêt : si on arrive du casque, on y retourne tout de suite, sinon d'un seul geste */
-    pret(f) { entre = f; essaie(); if (!demande || !navigator.xr) return; navigator.xr.isSessionSupported('immersive-vr').then(o => { if (!o) return; setTimeout(() => { if (window.RTS.xr) return; const d = document.createElement('div'); d.id = 'rts-voile'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#000000ee;font:700 34px/1.2 system-ui,sans-serif'; const b = (t, s, g) => { const e = document.createElement('button'); e.textContent = t; e.style.cssText = 'border:0;cursor:pointer;font:inherit;' + s; e.onclick = () => { d.remove(); g?.(); }; d.append(e); }; b('Entrer dans le casque', 'flex:1;background:none;color:#f3efe6', f); b('Rester à l’écran', 'min-height:84px;font-size:20px;background:#f3efe6;color:#000000'); document.body.append(d); }, 500); }).catch(() => {}); },
+    pret(f) { entre = f; essaie();
+      /* « Téléphone » a déjà été choisi dans le menu : on ne repose pas la question */
+      if (ecran) { const t0 = Date.now(), clic = () => { const b = [...document.querySelectorAll('nav button')].find(b => /^(Jouer ici|Téléphone)/.test(b.textContent.trim())); if (b) b.click(); else if (Date.now() - t0 < 4000) setTimeout(clic, 60); }; clic(); if (matchMedia('(pointer:coarse)').matches) addEventListener('click', () => { const e = document.documentElement; if (!document.fullscreenElement) try { (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e)?.catch?.(() => {}); } catch {} }, { once: true }); return; }
+      if (!demande || !navigator.xr) return; navigator.xr.isSessionSupported('immersive-vr').then(o => { if (!o) return; setTimeout(() => { if (window.RTS.xr) return; const d = document.createElement('div'); d.id = 'rts-voile'; d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#000000ee;font:700 34px/1.2 system-ui,sans-serif'; const b = (t, s, g) => { const e = document.createElement('button'); e.textContent = t; e.style.cssText = 'border:0;cursor:pointer;font:inherit;' + s; e.onclick = () => { d.remove(); g?.(); }; d.append(e); }; b('Entrer dans le casque', 'flex:1;background:none;color:#f3efe6', f); b('Rester à l’écran', 'min-height:84px;font-size:20px;background:#f3efe6;color:#000000'); document.body.append(d); }, 500); }).catch(() => {}); },
     get xr() { return !!window.RTS.session; }, session: null
   };
 })();
